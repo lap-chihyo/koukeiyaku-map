@@ -118,6 +118,7 @@ body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 "BIZ UDPGothic",sys
  .mkey{font-size:6.8pt;margin-top:3px;gap:1px 8px}.mkey i{width:10px;height:8px}
  .foot{margin-top:5px;font-size:6.8pt}.foot b{font-size:8.5pt}.foot b span{font-size:6.8pt}.foot>span{max-width:none}
 }
+.chart .clk{cursor:pointer}.chart .clk:hover .bar,.chart .clk:hover .dotc{filter:brightness(.85)}.chart .clk:focus{outline:none}.chart .clk:focus-visible .bar,.chart .clk:focus-visible .dotc{stroke:var(--ink);stroke-width:2}
 </style>
 </head>
 <body>
@@ -298,14 +299,20 @@ function render(){
  document.querySelectorAll('#map-box .m').forEach(m=>m.classList.toggle('sel',m.dataset.n==cur));
 }
 
+function pickMuni(n){if(!D[n]||n==cur)return;cur=n;render()}
+function clickable(g,n,val){g.setAttribute('class','clk');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',n+'（'+val+'）を選ぶ');
+ const t=el('title',{},g);t.textContent=n+'：'+val;
+ g.addEventListener('click',()=>pickMuni(n));g.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pickMuni(n)}});return g}
 function rankChart(box,rk,lo=1000){
  const n=rk.length,rowH=17,T=2,h=n*rowH+T+4;const {s,w}=frame(box,h),L=72,R=46;
  const hi=Math.max(...rk.map(a=>a[1]).filter(v=>typeof v=='number'));const x=v=>L+(w-L-R)*((v-lo)/(hi-lo));
  rk.forEach(([nm,v],i)=>{const y=T+i*rowH,on=nm==cur;
-  txt(s,L-8,y+12.5,nm,{'text-anchor':'end','font-weight':on?700:400,'font-size':12});
-  if(typeof v!='number'){if(on)el('rect',{x:L,y:y+3,width:30,height:rowH-6,rx:2,fill:'#F2B400'},s);txt(s,L+(on?4:0),y+12.5,v,{'font-size':12,'font-weight':on?700:400,fill:on?'var(--ink)':'var(--sub)'});return}
-  el('rect',{x:L,y:y+3,width:Math.max(2,x(v)-L),height:rowH-6,rx:2,fill:on?'#F2B400':'var(--g2)'},s);
-  txt(s,x(v)+6,y+12.5,fmt(v),{'font-size':12,'font-weight':on?700:400})});
+  const g=clickable(el('g',{},s),nm,typeof v=='number'?fmt(v)+'円':v);
+  el('rect',{x:0,y,width:w,height:rowH,fill:'transparent'},g);
+  txt(g,L-8,y+12.5,nm,{'text-anchor':'end','font-weight':on?700:400,'font-size':12});
+  if(typeof v!='number'){if(on)el('rect',{x:L,y:y+3,width:30,height:rowH-6,rx:2,fill:'#F2B400'},g);txt(g,L+(on?4:0),y+12.5,v,{'font-size':12,'font-weight':on?700:400,fill:on?'var(--ink)':'var(--sub)'});return}
+  el('rect',{class:'bar',x:L,y:y+3,width:Math.max(2,x(v)-L),height:rowH-6,rx:2,fill:on?'#F2B400':'var(--g2)'},g);
+  txt(g,x(v)+6,y+12.5,fmt(v),{'font-size':12,'font-weight':on?700:400})});
  s.setAttribute('aria-label','委託等の労働報酬下限額の順位');
 }
 
@@ -323,8 +330,9 @@ function thrChart(){
   const byV={};pts.forEach(([n,t])=>(byV[t.v]=byV[t.v]||[]).push([n,t]));
   for(const v in byV){const list=byV[v].sort((a,b)=>(grp(a[0])=='市部')-(grp(b[0])=='市部'));
    list.forEach(([n,t],j)=>{const on=n==cur,cy=yy-j*D0;
-    const c=el('circle',{cx:x(t.v),cy,r:on?(PRINT?4.5:6):(PRINT?1.9:3.6),fill:on?'#F2B400':(grp(n)=='区部'?'var(--gd)':'var(--g2)'),stroke:on?'var(--ink)':'none','stroke-width':on?1.8:0},s);
-    const tt=el('title',{},c);tt.textContent=`${n}：${man(t.v)}${t.gt?'超':'以上'}`});
+    const g=clickable(el('g',{},s),n,`${man(t.v)}${t.gt?'超':'以上'}`);
+    el('circle',{class:'dotc',cx:x(t.v),cy,r:on?(PRINT?4.5:6):(PRINT?1.9:3.6),fill:on?'#F2B400':(grp(n)=='区部'?'var(--gd)':'var(--g2)'),stroke:on?'var(--ink)':'none','stroke-width':on?1.8:0},g);
+    el('circle',{cx:x(t.v),cy,r:PRINT?2.5:5,fill:'transparent'},g)});
    if(list.length>=3)txt(s,x(+v),yy-list.length*D0-4,list.length,{'text-anchor':'middle','font-size':11,class:'ax'});}
   const me=thr(D[cur]?.[key]);
   if(me&&cat(D[cur])=='wage'){const xx=x(me.v);txt(s,xx,yy+26,`${cur}：${man(me.v)}${me.gt?'超':'以上'}`,{'text-anchor':xx>w-120?'end':(xx<L+70?'start':'middle'),'font-weight':700,'font-size':13})}
