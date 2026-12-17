@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>公契約条例ダッシュボード｜東京都内</title>
 <meta name="description" content="東京都内の公契約条例の制定状況を、都民人口カバー率、賃金条項型の自治体数、労働報酬下限額の推移などのグラフで紹介します。東京地評作成。">
+<link rel="canonical" id="canon" href="https://lap-chihyo.github.io/koukeiyaku-map/dashboard.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="公契約条例ダッシュボード｜東京都内">
 <meta property="og:description" content="東京都内の公契約条例の制定状況を、都民人口カバー率、賃金条項型の自治体数、労働報酬下限額の推移などのグラフで紹介します。東京地評作成。">
@@ -38,6 +39,15 @@ body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 "BIZ UDPGothic",sys
 .foot>span{flex:1 1 28em;max-width:64em}.foot b{margin-left:auto;white-space:nowrap}
 .foot b{color:var(--ink);font-size:16px}.foot b span{font-weight:400;color:var(--sub);font-size:14px}
 .foot{margin-top:22px}
+.munis{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.munis h2{margin:0 0 10px;font-size:16px}
+.munis div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 0;margin:0 0 8px;font-size:14px;line-height:1.5}
+.munis h3{flex:0 0 4.5em;margin:0;font-size:13px;color:var(--sub);font-weight:700}
+.munis ul{flex:1 1 0;display:flex;flex-wrap:wrap;gap:2px 14px;margin:0;padding:0;list-style:none}
+.munis a{color:var(--gd);text-decoration:none;display:inline-block;padding:3px 0}
+.munis a:hover{text-decoration:underline}.munis a:focus-visible{outline:3px solid var(--gd);outline-offset:2px;border-radius:2px}
+.munis a[aria-current]{color:var(--ink);font-weight:700}
+@media print{.munis{display:none!important}}
 .band+.band{margin-top:34px}
 .band-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 14px;font-size:22px;line-height:1.3}
 .band-h h2{margin:0;font-size:inherit}
@@ -218,6 +228,7 @@ body{margin:0;background:#fff;color:var(--ink);font:15px/1.6 "BIZ UDPGothic",sys
 </div>
 </section>
 </main>
+<nav class="munis" id="munis" aria-labelledby="munis-h"><h2 id="munis-h">自治体別に見る</h2></nav>
 <footer class="foot">
 <b>東京地評<span>（2026年12月時点）</span></b>
 </footer>
@@ -266,6 +277,19 @@ function trendChart(box,series,{h=270}={}){
  return s;
 }
 
+const BASE='https://lap-chihyo.github.io/koukeiyaku-map/',TITLE0=document.title,DESC0=document.querySelector('meta[name="description"]').content;
+let NOQ=false;
+function seo(){
+ const m=document.querySelector('meta[name="description"]'),cn=document.getElementById('canon');
+ document.querySelectorAll('#munis a').forEach(a=>a.dataset.n==cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(NOQ&&cur=='板橋区'){document.title=TITLE0;m.content=DESC0;cn.href=BASE+'dashboard.html';return}
+ const d=D[cur],k=d['区分']||'未制定',dt=(d['条例制定日']||'').trim(),w=wageOf(cur,'R8');
+ document.title=cur+'の公契約条例｜東京都内 公契約条例ダッシュボード';
+ m.content=cur+'の公契約条例'+((k=='賃金条項型'||k=='理念型')?'（'+k+(dt?'、'+dt+'制定':'')+'）':'の状況（'+k+'）')+'。'
+  +(w?'委託等の労働報酬下限額はR8で'+fmt(w)+'円。':'')
+  +'対象となる契約の予定価格や労働報酬下限額を、東京都内の区市町村と比べてグラフで紹介します。東京地評作成。';
+ cn.href=BASE+'dashboard.html?n='+encodeURIComponent(cur);
+}
 function render(){
  const d=D[cur],c=cat(d),g=grp(cur);
  document.getElementById('pick').value=cur;
@@ -297,9 +321,10 @@ function render(){
  rankChart(document.getElementById('c-un'),un,1300);
  thrChart();
  document.querySelectorAll('#map-box .m').forEach(m=>m.classList.toggle('sel',m.dataset.n==cur));
+ seo();
 }
 
-function pickMuni(n){if(!D[n]||n==cur)return;cur=n;render()}
+function pickMuni(n){if(!D[n]||n==cur)return;NOQ=false;cur=n;render()}
 function clickable(g,n,val){g.setAttribute('class','clk');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',n+'（'+val+'）を選ぶ');
  const t=el('title',{},g);t.textContent=n+'：'+val;
  g.addEventListener('click',()=>pickMuni(n));g.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pickMuni(n)}});return g}
@@ -373,9 +398,12 @@ fetch('data.csv').then(r=>r.text()).then(t=>{
  const oi=n=>{const i=ORD.indexOf(n);return i<0?999:i},area=n=>/区$/.test(n)?'区部':/市$/.test(n)?'市部':'町村部';
  pick.innerHTML=['区部','市部','町村部'].map(g=>`<optgroup label="${g}">`+rows.filter(n=>area(n)==g).sort((x,y)=>oi(x)-oi(y)).map(n=>`<option>${esc(n)}</option>`).join('')+'</optgroup>').join('');
  document.querySelectorAll('#map-box .m').forEach(m=>{const k=D[m.dataset.n]?cat(D[m.dataset.n]):'none';m.classList.add(k);
-  const go=()=>{cur=m.dataset.n;if(D[cur]){render();if(matchMedia('(max-width:1240px)').matches)document.querySelector('.hero').scrollIntoView({behavior:'smooth'})}};m.addEventListener('click',go);m.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();go()}})});
- const q=new URLSearchParams(location.search).get('n');cur=D[q]&&q!='東京都'?q:'板橋区';
- pick.addEventListener('change',()=>{cur=pick.value;render()});
+  const go=()=>{NOQ=false;cur=m.dataset.n;if(D[cur]){render();if(matchMedia('(max-width:1240px)').matches)document.querySelector('.hero').scrollIntoView({behavior:'smooth'})}};m.addEventListener('click',go);m.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();go()}})});
+ const q=new URLSearchParams(location.search).get('n');cur=D[q]&&q!='東京都'?q:'板橋区';NOQ=cur!=q;
+ const mn=document.getElementById('munis');
+ mn.insertAdjacentHTML('beforeend',['区部','市部','町村部'].map(g=>'<div><h3>'+g+'</h3><ul>'+rows.filter(n=>area(n)==g).sort((x,y)=>oi(x)-oi(y)).map(n=>'<li><a href="dashboard.html?n='+encodeURIComponent(n)+'" data-n="'+esc(n)+'">'+esc(n)+'</a></li>').join('')+'</ul></div>').join(''));
+ mn.addEventListener('click',e=>{const a=e.target.closest('a[data-n]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;e.preventDefault();NOQ=false;if(a.dataset.n!=cur){cur=a.dataset.n;render()}scrollTo({top:0,behavior:'smooth'})});
+ pick.addEventListener('change',()=>{NOQ=false;cur=pick.value;render()});
  staticCharts();render();
  let t0;addEventListener('resize',()=>{clearTimeout(t0);t0=setTimeout(()=>{staticCharts();render()},150)});
 });
