@@ -38,9 +38,15 @@ python3 tools/make_download.py .
 独自ドメイン（例：`map.chihyo.jp`）に移すときは、次の3か所の `https://lap-chihyo.github.io/koukeiyaku-map/` を新しいURLに書き換えます。
 
 - `index.html` と `dashboard.html` の `og:url`・`og:image`（SNSで共有したときの表示）
+- `index.html` と `dashboard.html` の `canonical`、`dashboard.html` の中の `const BASE=`（検索エンジン向けのページURL）
 - `tools/make_download.py` の `BASE`（ダウンロード用データのPDFのURL）。書き換えたら上のコマンドで作り直す
 
 `og.png` はSNSやLINEで共有したときに表示される画像です。
+
+## 検索エンジン（Google Search Console）
+
+- `google4db148ae71a49d23.html` は Google Search Console の所有権確認用のファイルです。消さないでください。
+- ダッシュボードは `dashboard.html?n=板橋区` のように自治体ごとに別のページとして検索に出るよう、開いた自治体に合わせてページのタイトルと説明文が自動で変わります。ページ下の「自治体別に見る」は検索エンジンが各自治体のページを見つけるためのリンクで、印刷には出ません。
 
 ## 毎年の更新（最低賃金）
 
