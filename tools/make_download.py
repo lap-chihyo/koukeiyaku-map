@@ -2,6 +2,7 @@
 使い方: python3 make_download.py <dist ディレクトリ>
 """
 import csv, os, re, sys
+from urllib.parse import quote
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -112,4 +113,12 @@ for i, (a, b, kind) in enumerate(lines, 1):
         ex.cell(i, 1).font = Font(name=FONT, bold=True)
 wb.active = 1
 wb.save(os.path.join(DIST, 'data', NAME + '.xlsx'))
-print(len(rows), 'rows')
+
+# サイトマップ（検索エンジン向け。地図・ダッシュボード・自治体別ダッシュボード）
+urls = [BASE, BASE + 'dashboard.html'] + [BASE + 'dashboard.html?n=' + quote(r['自治体']) for r in rows]
+with open(os.path.join(DIST, 'sitemap.xml'), 'w', encoding='utf-8') as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+    f.writelines(f'<url><loc>{u}</loc></url>\n' for u in urls)
+    f.write('</urlset>\n')
+
+print(len(rows), 'rows,', len(urls), 'URLs in sitemap.xml')
